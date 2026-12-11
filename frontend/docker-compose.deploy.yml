@@ -1,0 +1,10 @@
+# Used by CI/CD on the frontend instance (pulls image from GHCR).
+# Create a .env next to this file on the server if you need extra runtime config.
+
+services:
+  frontend:
+    image: ${FRONTEND_IMAGE:-ghcr.io/OWNER/devops-frontend:latest}
+    container_name: devops-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"

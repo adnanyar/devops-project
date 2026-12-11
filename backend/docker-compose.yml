@@ -1,0 +1,15 @@
+# Run on the backend instance only.
+# Point DATABASE_URL at your DB instance host/IP.
+# Usage: docker compose --env-file .env up --build -d
+
+services:
+  backend:
+    build:
+      context: .
+    container_name: devops-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"

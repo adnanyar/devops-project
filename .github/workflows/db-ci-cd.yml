@@ -1,0 +1,66 @@
+name: Database CI/CD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/**"
+      - ".github/workflows/db-ci-cd.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "db/**"
+      - ".github/workflows/db-ci-cd.yml"
+  workflow_dispatch:
+
+jobs:
+  ci:
+    name: Validate compose
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: db
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: |
+          cp .env.example .env
+          docker compose --env-file .env config
+
+  deploy:
+    name: Deploy to database instance
+    needs: ci
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && vars.ENABLE_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Copy compose files
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.DB_HOST }}
+          username: ${{ secrets.DB_USER }}
+          key: ${{ secrets.DB_SSH_KEY }}
+          source: "db/docker-compose.yml,db/.env.example"
+          target: "~/devops-db"
+          strip_components: 1
+
+      - name: Start / update Postgres
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DB_HOST }}
+          username: ${{ secrets.DB_USER }}
+          key: ${{ secrets.DB_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd ~/devops-db
+            if [ ! -f .env ]; then
+              echo "Missing ~/devops-db/.env on the server. Copy .env.example and set POSTGRES_PASSWORD."
+              exit 1
+            fi
+            docker compose --env-file .env pull
+            docker compose --env-file .env up -d
+            docker compose --env-file .env ps

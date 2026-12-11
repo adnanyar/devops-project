@@ -1,0 +1,16 @@
+# Run on the frontend instance only.
+# Point NEXT_PUBLIC_API_URL at your backend instance public URL.
+# Usage: docker compose --env-file .env up --build -d
+
+services:
+  frontend:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    container_name: devops-frontend
+    restart: unless-stopped
+    environment:
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"

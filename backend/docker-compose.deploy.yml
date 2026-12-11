@@ -1,0 +1,13 @@
+# Used by CI/CD on the backend instance (pulls image from GHCR).
+# Create a .env next to this file on the server with DATABASE_URL and CORS_ORIGINS.
+
+services:
+  backend:
+    image: ${BACKEND_IMAGE:-ghcr.io/OWNER/devops-backend:latest}
+    container_name: devops-backend
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      CORS_ORIGINS: ${CORS_ORIGINS}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
